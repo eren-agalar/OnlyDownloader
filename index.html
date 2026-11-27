@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="tr" dir="ltr" data-theme="dark" data-accent="green">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnlyDownloader</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<script src="/i18n.js"></script>
+<script src="/lang/keys.js"></script>
+<script src="/lang/b1.js"></script><script src="/lang/b2.js"></script><script src="/lang/b3.js"></script>
+<script src="/lang/b4.js"></script><script src="/lang/b5.js"></script><script src="/lang/b6.js"></script>
+<script src="/lang/b7.js"></script>
+<script src="/lang/load.js"></script>
+<style>
+  /* Tasarım sistemi: ui-ux-pro-max "Dark Mode (OLED)" — Gece Mavisi, açık varyant ve vurgu renkleriyle */
+  :root, :root[data-theme=dark] {
+    --bg: #0F172A; --surface: #1E293B; --card: #1B2336; --muted: #272F42;
+    --fg: #F8FAFC; --fg-muted: #94A3B8; --border: #475569; --border-soft: rgba(71, 85, 105, .45);
+    --secondary: #334155; --secondary-hover: #3E4C63;
+    --accent: #22C55E; --on-accent: #0F172A; --accent-hover: #4ADE80; --accent-soft: rgba(34, 197, 94, .10);
+    --danger: #EF4444; --danger-text: #FCA5A5; --ring: #FFFFFF; --shadow: 0 20px 50px rgba(0, 0, 0, .5);
+  }
+  :root[data-theme=light] {
+    --bg: #F1F5F9; --surface: #FFFFFF; --card: #FFFFFF; --muted: #E2E8F0;
+    --fg: #0F172A; --fg-muted: #475569; --border: #CBD5E1; --border-soft: #E2E8F0;
+    --secondary: #E2E8F0; --secondary-hover: #CBD5E1;
+    --accent: #15803D; --on-accent: #FFFFFF; --accent-hover: #166534; --accent-soft: rgba(21, 128, 61, .10);
+    --danger: #DC2626; --danger-text: #B91C1C; --ring: #0F172A; --shadow: 0 20px 50px rgba(15, 23, 42, .18);
+  }
+  /* vurgu renkleri (koyu / açık) */
+  :root[data-accent=blue]   { --accent: #3B82F6; --accent-hover: #60A5FA; --on-accent: #0F172A; --accent-soft: rgba(59, 130, 246, .12); }
+  :root[data-accent=purple] { --accent: #A855F7; --accent-hover: #C084FC; --on-accent: #0F172A; --accent-soft: rgba(168, 85, 247, .12); }
+  :root[data-accent=orange] { --accent: #F97316; --accent-hover: #FB923C; --on-accent: #0F172A; --accent-soft: rgba(249, 115, 22, .12); }
+  :root[data-accent=pink]   { --accent: #EC4899; --accent-hover: #F472B6; --on-accent: #0F172A; --accent-soft: rgba(236, 72, 153, .12); }
+  :root[data-theme=light][data-accent=blue]   { --accent: #1D4ED8; --accent-hover: #1E40AF; --on-accent: #FFFFFF; --accent-soft: rgba(29, 78, 216, .10); }
+  :root[data-theme=light][data-accent=purple] { --accent: #7E22CE; --accent-hover: #6B21A8; --on-accent: #FFFFFF; --accent-soft: rgba(126, 34, 206, .10); }
+  :root[data-theme=light][data-accent=orange] { --accent: #C2410C; --accent-hover: #9A3412; --on-accent: #FFFFFF; --accent-soft: rgba(194, 65, 12, .10); }
+  :root[data-theme=light][data-accent=pink]   { --accent: #BE185D; --accent-hover: #9D174D; --on-accent: #FFFFFF; --accent-soft: rgba(190, 24, 93, .10); }
+
+  :root { --font: "IBM Plex Sans", "Segoe UI", sans-serif; --mono: "JetBrains Mono", Consolas, monospace;
+          --r: 10px; --ease: 160ms ease-out; color-scheme: dark; }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[lang=ja] { --font: "IBM Plex Sans", "Yu Gothic UI", "Meiryo", sans-serif; }
+  :root[lang=zh] { --font: "IBM Plex Sans", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; }
+  :root[lang=ar], :root[lang=he] { --font: "Segoe UI", "IBM Plex Sans", Tahoma, sans-serif; }
+  :root[lang=zh-TW] { --font: "IBM Plex Sans", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif; }
+  :root[lang=ko] { --font: "IBM Plex Sans", "Malgun Gothic", sans-serif; }
+  :root[lang=hi] { --font: "IBM Plex Sans", "Nirmala UI", sans-serif; }
+  :root[lang=th] { --font: "IBM Plex Sans", "Leelawadee UI", "Leelawadee", sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font);
+         display: flex; flex-direction: column; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  [hidden] { display: none !important; }
+  svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
+          stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px;
+           padding: 0 16px; border: 0; border-radius: var(--r); font: 600 14px var(--font); cursor: pointer;
+           background: var(--accent); color: var(--on-accent); white-space: nowrap;
+           transition: background-color var(--ease), color var(--ease), border-color var(--ease); }
+  button:hover { background: var(--accent-hover); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.secondary { background: var(--secondary); color: var(--fg); }
+  button.secondary:hover { background: var(--secondary-hover); }
+  button.ghost { background: transparent; color: var(--fg-muted); padding: 0 10px; }
+  button.ghost:hover { background: var(--muted); color: var(--fg); }
+  button.icon { width: 38px; min-height: 38px; padding: 0; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  input[type=text] { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px;
+         background: var(--bg); color: var(--fg); font: 14px var(--font); outline: none; min-width: 0;
+         transition: border-color var(--ease), box-shadow var(--ease); }
+  input[type=text]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input::placeholder { color: var(--fg-muted); }
+  select { height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px;
+           background: var(--bg); color: var(--fg); font: 14px var(--font); cursor: pointer; }
+  select option { background: var(--card); color: var(--fg); }
+  .rtl-flip { transform: none; }
+  [dir=rtl] .rtl-flip { transform: scaleX(-1); }
+
+  /* ---------- araç çubuğu ---------- */
+  .toolbar { display: flex; align-items: center; gap: 6px; padding: 10px 16px; background: var(--surface);
+             border-bottom: 1px solid var(--border-soft); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-inline-end: 6px; }
+  .brand .logo { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+                 background: var(--accent); color: var(--on-accent); }
+  .brand .logo svg { width: 16px; height: 16px; }
+  .switch { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; height: 40px; cursor: pointer;
+            color: var(--fg-muted); font-size: 14px; border-radius: var(--r); user-select: none; white-space: nowrap; }
+  .switch:hover { background: var(--muted); color: var(--fg); }
+  .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .track { flex: none; width: 36px; height: 20px; border-radius: 10px; background: var(--secondary); position: relative;
+           transition: background-color var(--ease); }
+  .track::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 14px; height: 14px;
+                  border-radius: 50%; background: var(--fg); transition: transform var(--ease); }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { transform: translateX(16px); background: var(--on-accent); }
+  [dir=rtl] .switch input:checked + .track::after { transform: translateX(-16px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .sep { width: 1px; height: 24px; background: var(--border-soft); margin: 0 4px; flex: none; }
+  .tsel { position: relative; display: inline-flex; align-items: center; height: 40px; padding-inline: 10px 8px;
+          border-radius: var(--r); color: var(--fg-muted); font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .tsel:hover { background: var(--muted); }
+  .tsel select { appearance: none; border: 0; background: transparent; height: 40px; padding-inline: 6px 22px;
+                 font-weight: 600; color: var(--fg); }
+  .tsel svg { position: absolute; inset-inline-end: 8px; width: 14px; height: 14px; pointer-events: none; color: var(--fg-muted); }
+  .tfolder { background: transparent; color: var(--fg-muted); font-weight: 400; padding: 0 10px; max-width: 240px; min-width: 0; }
+  .tfolder:hover { background: var(--muted); }
+  .tfolder b { color: var(--fg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .spacer { flex: 1; }
+
+  /* ---------- sekmeler ---------- */
+  .tabsbar { display: flex; align-items: center; gap: 8px; padding: 6px 16px 0; }
+  .tabs { display: flex; gap: 2px; }
+  .tabs button { background: transparent; color: var(--fg-muted); font-weight: 500; border-radius: 0; min-height: 44px;
+                 padding: 0 12px; border-bottom: 2px solid transparent; }
+  .tabs button:hover { background: transparent; color: var(--fg); }
+  .tabs button.on { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
+  .tabsbar .right { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
+  #count { color: var(--fg-muted); font: 12px var(--mono); white-space: nowrap; }
+  .search { position: relative; }
+  .search svg { position: absolute; inset-inline-start: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px;
+                color: var(--fg-muted); pointer-events: none; }
+  .search input { height: 36px; width: 200px; padding-inline-start: 32px; }
+  #sort { height: 36px; }
+
+  /* ---------- kütüphane ---------- */
+  .list { flex: 1; overflow-y: auto; margin: 8px 16px 16px; background: var(--card); border: 1px solid var(--border-soft);
+          border-radius: var(--r); }
+  .list::-webkit-scrollbar { width: 12px; }
+  .list::-webkit-scrollbar-thumb { background: var(--secondary); border-radius: 6px; border: 3px solid var(--card); }
+  .item { display: grid; grid-template-columns: 96px 1fr auto; gap: 14px; align-items: center; padding: 10px 14px;
+          border-bottom: 1px solid var(--border-soft); transition: background-color var(--ease); }
+  .item:hover { background: var(--muted); }
+  .item.child { padding-inline-start: 46px; grid-template-columns: 72px 1fr auto; background: var(--accent-soft); }
+  .item.child:hover { background: var(--muted); }
+  .item.playlist { cursor: pointer; }
+  .thumb { position: relative; width: 96px; aspect-ratio: 16/9; border-radius: 6px; overflow: hidden; background: var(--bg); }
+  .item.child .thumb { width: 72px; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--fg-muted); }
+  .thumb .dur { position: absolute; right: 4px; bottom: 4px; padding: 0 4px; border-radius: 3px; font: 11px/16px var(--mono);
+                background: rgba(0, 0, 0, .78); color: #fff; direction: ltr; }
+  .thumb .stack { position: absolute; inset-block: 0; inset-inline-end: 0; width: 40%; display: grid; place-items: center;
+                  background: rgba(15, 23, 42, .82); color: #fff; font: 600 12px var(--mono); }
+  .info { min-width: 0; }
+  .info .title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .info .meta { color: var(--fg-muted); font-size: 12px; line-height: 1.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .info .meta .m { font-family: var(--mono); unicode-bidi: isolate; direction: ltr; }
+  .info .meta.err { color: var(--danger-text); white-space: normal; }
+  .prog { height: 4px; border-radius: 2px; background: var(--muted); margin-top: 6px; overflow: hidden; }
+  .prog i { display: block; height: 100%; background: var(--accent); transition: width 300ms ease-out; }
+  .actions { display: flex; gap: 2px; opacity: 0; transition: opacity var(--ease); }
+  .item:hover .actions, .item:focus-within .actions, .item.active .actions, .item.playlist .actions { opacity: 1; }
+  .actions button { width: 34px; min-height: 34px; padding: 0; background: transparent; color: var(--fg-muted); }
+  .actions button:hover { background: var(--secondary); color: var(--fg); }
+  .actions button.danger:hover { color: var(--danger-text); }
+  .chev { transform: rotate(-90deg); transition: transform var(--ease); }
+  [dir=rtl] .chev { transform: rotate(90deg); }
+  .item.open .chev { transform: rotate(0); }
+  .empty { height: 100%; display: grid; place-items: center; text-align: center; color: var(--fg-muted); padding: 30px; }
+  .empty .big { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; margin: 0 auto 14px;
+                background: var(--accent-soft); color: var(--accent); }
+  .empty .big svg { width: 26px; height: 26px; }
+  .empty .h { color: var(--fg); display: block; font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .empty b { color: var(--fg); }
+  kbd { font: 12px var(--mono); padding: 1px 6px; border: 1px solid var(--border); border-radius: 4px; }
+
+  /* ---------- pencereler (diyalog) ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px;
+             background: rgba(2, 6, 23, .62); }
+  .modal { width: min(760px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
+           background: var(--card); border: 1px solid var(--border-soft); border-radius: 14px; box-shadow: var(--shadow); }
+  .m-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
+  .m-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  .m-body { padding: 4px 20px 12px; overflow-y: auto; }
+  .m-foot { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--border-soft); }
+  .fname { flex: 1; min-width: 0; }
+  .fname .row1 { display: flex; position: relative; }
+  .fname input { flex: 1; padding-inline-end: 44px; }
+  .fname .row1 button { position: absolute; inset-inline-end: 2px; top: 50%; transform: translateY(-50%); }
+  .fname .where { font-size: 12px; color: var(--fg-muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-foot > button { min-width: 110px; min-height: 44px; }
+  .vhead { display: flex; gap: 14px; align-items: center; padding: 12px; border: 1px solid var(--border-soft);
+           border-radius: var(--r); background: var(--bg); }
+  .vhead img { width: 112px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; background: var(--muted); flex: none; }
+  .vhead .t { font-weight: 600; line-height: 1.35; }
+  .vhead .s { color: var(--fg-muted); font-size: 12px; margin-top: 4px; }
+  .vhead button { margin-inline-start: auto; }
+  .banner { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+            background: var(--accent-soft); font-size: 14px; }
+  .banner button { margin-inline-start: auto; min-height: 32px; font-size: 13px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .fld label { display: block; font-size: 13px; font-weight: 500; color: var(--fg-muted); margin-bottom: 6px; }
+  .fld select { width: 100%; }
+  .filters { display: flex; align-items: center; gap: 4px; margin-top: 16px; flex-wrap: wrap; min-height: 34px; }
+  .filters .lbl { font-weight: 600; margin-inline-end: 8px; }
+  .filters .tsel, .filters .tsel select { height: 34px; }
+  .opts { margin-top: 8px; border: 1px solid var(--border-soft); border-radius: var(--r); max-height: 290px; overflow-y: auto; }
+  .opt { display: grid; grid-template-columns: 20px 90px 1fr 70px 90px; gap: 10px; align-items: center;
+         padding: 10px 12px; border-bottom: 1px solid var(--border-soft); cursor: pointer; transition: background-color var(--ease); }
+  .opt:last-child { border-bottom: 0; }
+  .opt:hover { background: var(--muted); }
+  .opt:has(input:checked) { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  [dir=rtl] .opt:has(input:checked) { box-shadow: inset -3px 0 0 var(--accent); }
+  .opt input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; cursor: pointer; }
+  .opt .q { font-weight: 600; }
+  .opt .d, .opt .f, .opt .z { color: var(--fg-muted); font: 12px var(--mono); }
+  .opt .z { text-align: end; }
+  .opt.pl { grid-template-columns: 20px 64px 1fr 60px; }
+  .opt.pl img { width: 64px; aspect-ratio: 16/9; object-fit: cover; border-radius: 4px; background: var(--muted); }
+  .opt.pl .q { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .thumbprev { margin-top: 12px; border: 1px solid var(--border-soft); border-radius: var(--r); overflow: hidden; background: var(--bg); }
+  .thumbprev img { display: block; width: 100%; max-height: 300px; object-fit: contain; }
+  .tag { display: inline-block; margin-inline-start: 6px; padding: 0 5px; border-radius: 4px; font: 600 10px/16px var(--mono);
+         background: var(--secondary); color: var(--fg); vertical-align: 2px; }
+  .note { font-size: 13px; color: var(--fg-muted); margin-top: 10px; }
+  .loading { padding: 50px 0; text-align: center; color: var(--fg-muted); }
+  .spin { width: 28px; height: 28px; margin: 0 auto 12px; border-radius: 50%; border: 3px solid var(--muted);
+          border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .selall { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-weight: 600; cursor: pointer; }
+  .selall input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+  /* ---------- ayarlar ---------- */
+  .modal.settings { width: min(820px, 100%); height: min(560px, calc(100vh - 48px)); }
+  .s-wrap { flex: 1; display: grid; grid-template-columns: 200px 1fr; min-height: 0; border-top: 1px solid var(--border-soft); }
+  .s-nav { padding: 12px; border-inline-end: 1px solid var(--border-soft); display: flex; flex-direction: column; gap: 2px; }
+  .s-nav button { justify-content: flex-start; background: transparent; color: var(--fg-muted); font-weight: 500; }
+  .s-nav button:hover { background: var(--muted); color: var(--fg); }
+  .s-nav button.on { background: var(--accent-soft); color: var(--fg); font-weight: 600; }
+  .s-nav button.on svg { color: var(--accent); }
+  .s-body { padding: 8px 24px 24px; overflow-y: auto; }
+  .s-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 0;
+           border-bottom: 1px solid var(--border-soft); }
+  .s-row:last-child { border-bottom: 0; }
+  .s-row .lab { font-weight: 500; }
+  .s-row .hint { font-size: 13px; color: var(--fg-muted); margin-top: 2px; max-width: 420px; }
+  .s-row select { min-width: 200px; }
+  .s-row .switch { padding: 0; height: auto; }
+  .s-row .switch:hover { background: transparent; }
+  .seg { display: flex; gap: 4px; padding: 4px; border-radius: var(--r); background: var(--bg); border: 1px solid var(--border-soft); }
+  .seg button { min-height: 32px; padding: 0 12px; background: transparent; color: var(--fg-muted); font-weight: 500; font-size: 13px; border-radius: 7px; }
+  .seg button:hover { background: var(--muted); color: var(--fg); }
+  .seg button.on { background: var(--secondary); color: var(--fg); }
+  .swatches { display: flex; gap: 10px; }
+  .sw { width: 30px; min-height: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+  .sw.on { border-color: var(--fg); box-shadow: 0 0 0 3px var(--card) inset; }
+  .folderbox { display: flex; gap: 8px; align-items: center; min-width: 0; }
+  .folderbox code { font: 12px var(--mono); color: var(--fg-muted); background: var(--bg); border: 1px solid var(--border-soft);
+                    padding: 8px 10px; border-radius: 8px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; }
+  .about { display: flex; gap: 16px; align-items: center; padding: 18px 0; }
+  .about .logo { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center;
+                 background: var(--accent); color: var(--on-accent); flex: none; }
+  .about .logo svg { width: 28px; height: 28px; }
+  .about .n { font-size: 18px; font-weight: 700; }
+  .about .v { font: 12px var(--mono); color: var(--fg-muted); margin-top: 2px; }
+
+  /* ---------- bildirim ---------- */
+  #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 60; padding: 10px 16px;
+           border-radius: var(--r); background: var(--fg); color: var(--bg); font-size: 14px; box-shadow: var(--shadow); }
+
+  @media (max-width: 1240px) { .brand > span:last-child { display: none; } }
+  @media (max-width: 1020px) { .tsel .lbl-t, .tfolder .lbl-t { display: none; } }
+  @media (max-width: 900px) { .search input { width: 140px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation-duration: 0s !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 15h10l1-15"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-lib" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+</svg>
+
+<header class="toolbar">
+  <div class="brand" title="OnlyDownloader"><span class="logo"><svg class="i"><use href="#i-down"/></svg></span><span>OnlyDownloader</span></div>
+  <button id="paste" data-i18n-title="paste_tip"><svg class="i"><use href="#i-clip"/></svg><span data-i18n="paste"></span></button>
+  <label class="switch" data-i18n-title="smart_tip"><input type="checkbox" id="smart"><span class="track"></span><span data-i18n="smart"></span></label>
+  <span class="sep"></span>
+  <label class="tsel"><span class="lbl-t" data-i18n="tb_download"></span><select id="tKind"></select><svg class="i"><use href="#i-chev-d"/></svg></label>
+  <label class="tsel"><span class="lbl-t" data-i18n="tb_quality"></span><select id="tQuality"></select><svg class="i"><use href="#i-chev-d"/></svg></label>
+  <label class="tsel"><span class="lbl-t" data-i18n="tb_format"></span><select id="tFormat"></select><svg class="i"><use href="#i-chev-d"/></svg></label>
+  <button class="tfolder" id="tFolder"><span class="lbl-t" data-i18n="tb_saveto"></span><b id="tFolderName"></b><svg class="i" style="width:14px;height:14px"><use href="#i-chev-d"/></svg></button>
+  <span class="spacer"></span>
+  <button class="ghost icon" id="youtube" data-i18n-title="browse_tip" data-i18n-aria="browse_tip"><svg class="i"><use href="#i-globe"/></svg></button>
+  <button class="ghost icon" id="openFolder" data-i18n-title="open_folder" data-i18n-aria="open_folder"><svg class="i"><use href="#i-folder"/></svg></button>
+  <button class="ghost icon" id="gear" data-i18n-title="settings" data-i18n-aria="settings"><svg class="i"><use href="#i-gear"/></svg></button>
+</header>
+
+<nav class="tabsbar">
+  <div class="tabs" role="tablist">
+    <button data-tab="all" class="on" data-i18n="tab_all"></button><button data-tab="video" data-i18n="tab_video"></button>
+    <button data-tab="audio" data-i18n="tab_audio"></button><button data-tab="playlist" data-i18n="tab_playlist"></button>
+  </div>
+  <div class="right">
+    <span id="count"></span>
+    <div class="search"><svg class="i"><use href="#i-search"/></svg><input type="text" id="q" data-i18n-ph="search_ph" data-i18n-aria="search_ph"></div>
+    <select id="sort" data-i18n-aria="sort_label"></select>
+  </div>
+</nav>
+
+<main class="list" id="list"></main>
+
+<!-- indirme penceresi -->
+<div class="overlay" id="dlg" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <div class="m-head"><h2 id="dlgTitle"></h2>
+      <button class="ghost icon" id="dlgClose" data-i18n-aria="close"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="m-body" id="dlgBody"></div>
+    <div class="m-foot">
+      <div class="fname">
+        <div class="row1" id="fnameRow"><input type="text" id="fname" data-i18n-aria="filename">
+          <button class="ghost icon" id="fFolder" data-i18n-title="choose_folder" data-i18n-aria="choose_folder"><svg class="i"><use href="#i-folder"/></svg></button></div>
+        <div class="where" id="fWhere"></div>
+      </div>
+      <button class="secondary" id="dlgCancel" data-i18n="cancel"></button>
+      <button id="dlgGo"><svg class="i"><use href="#i-down"/></svg><span id="dlgGoText"></span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ayarlar -->
+<div class="overlay" id="set" hidden>
+  <div class="modal settings" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="m-head"><h2 id="setTitle" data-i18n="settings"></h2>
+      <button class="ghost icon" id="setClose" data-i18n-aria="close"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="s-wrap">
+      <nav class="s-nav" id="sNav">
+        <button data-sec="general" class="on"><svg class="i"><use href="#i-sliders"/></svg><span data-i18n="s_general"></span></button>
+        <button data-sec="downloads"><svg class="i"><use href="#i-down"/></svg><span data-i18n="s_downloads"></span></button>
+        <button data-sec="library"><svg class="i"><use href="#i-lib"/></svg><span data-i18n="s_library"></span></button>
+        <button data-sec="about"><svg class="i"><use href="#i-info"/></svg><span data-i18n="s_about"></span></button>
+      </nav>
+      <div class="s-body" id="sBody"></div>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const icon = (name, extra = "") => `<svg class="i ${extra}"><use href="#i-${name}"/></svg>`;
+const fmtSize = b => !b ? "" : b >= 1e9 ? (b / 1e9).toFixed(2) + " GB" : (b / 1e6).toFixed(1) + " MB";
+const fmtTime = s => { if (!s && s !== 0) return ""; s = Math.round(s);
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
+const hLabel = h => h >= 4320 ? "8K" : h >= 2160 ? "4K" : h >= 1440 ? "2K" : h + "p";
+const isUrl = s => /^https?:\/\/\S+$/i.test((s || "").trim());
+
+/* ---------- dil ---------- */
+let LANG = "tr";
+function t(key, vars) {
+  const d = I18N[LANG] || I18N.tr;
+  let s = (vars && vars.n === 1 && d[key + "_one"]) || d[key] || I18N.en[key] || I18N.tr[key] || key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
+  return s;
+}
+function tErr(msg) {
+  if (!msg || !String(msg).startsWith("err:")) return msg;
+  const [, key, val] = String(msg).split(":");
+  return t("err_" + key, val !== undefined ? { n: +val } : undefined);
+}
+function applyI18n() {
+  const root = document.documentElement;
+  root.lang = LANG; root.dir = RTL_LANGS.includes(LANG) ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-title]").forEach(el => el.title = t(el.dataset.i18nTitle));
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  document.querySelectorAll("[data-i18n-aria]").forEach(el => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
+  $("sort").innerHTML = opts([["new", t("sort_new")], ["old", t("sort_old")], ["name", t("sort_name")], ["size", t("sort_size")]], ui.sort);
+}
+
+/* ---------- format tabloları ---------- */
+const VIDEO_Q = () => [["best", t("q_best")], ["2160", "4K"], ["1440", "2K"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"], ["360", "360p"]];
+const AUDIO_Q = () => [["best", t("q_best")], ["320", "320 kbps"], ["256", "256 kbps"], ["192", "192 kbps"], ["128", "128 kbps"]];
+const VIDEO_F = short => [["mp4", "MP4"], ["mkv", "MKV"], ["webm", "WebM"], ["mov", "MOV"], ["avi", short ? "AVI" : t("f_avi")]];
+const AUDIO_F = () => [["mp3", "MP3"], ["m4a", "M4A (AAC)"], ["opus", "Opus"], ["vorbis", "OGG (Vorbis)"],
+                       ["flac", "FLAC"], ["alac", "ALAC"], ["wav", "WAV"], ["original", t("f_original")]];
+const THUMB_F = () => [["jpg", "JPG"], ["png", "PNG"], ["webp", "WebP"]];
+const LOSSLESS = ["flac", "alac", "wav"];
+// kapsayıcıya göre izin verilen görüntü codec'leri ve eşlenecek ses
+const CONTAINER_CODECS = { webm: ["VP9", "AV1"], mov: ["H.264"] };
+const opts = (list, val) => list.map(([v, l]) => `<option value="${v}" ${v === String(val) ? "selected" : ""}>${esc(l)}</option>`).join("");
+
+let S = { settings: {}, items: [], pending: {}, gui: false, version: {} };
+const ui = { tab: "all", q: "", sort: "new", expanded: new Set(), lastKey: "", lastSeq: null, sec: "general" };
+let dlg = null;
+
+async function api(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  const data = await r.json();
+  if (!r.ok || data.error) throw new Error(tErr(data.error) || "Error");
+  return data;
+}
+let toastTimer;
+function toast(text) { const el = $("toast"); el.textContent = text; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.hidden = true, 3500); }
+
+/* ---------- tema, dil ve araç çubuğu ---------- */
+const darkMq = matchMedia("(prefers-color-scheme: dark)");
+function applyLook() {
+  const s = S.settings, th = s.theme || "system";
+  document.documentElement.dataset.theme = th === "system" ? (darkMq.matches ? "dark" : "light") : th;
+  document.documentElement.dataset.accent = s.accent || "green";
+}
+darkMq.addEventListener("change", applyLook);
+
+function renderAll() {
+  LANG = S.settings.lang || "tr";
+  applyI18n(); applyLook(); renderToolbar();
+  ui.lastKey = ""; renderList();
+  if (dlg && dlg.info) renderDialog();
+  if (!$("set").hidden) renderSettings();
+}
+function renderToolbar() {
+  const s = S.settings, video = s.kind === "video";
+  $("smart").checked = !!s.smart;
+  $("tKind").innerHTML = opts([["video", t("k_video")], ["audio", t("k_audio")]], s.kind);
+  $("tQuality").innerHTML = opts(video ? VIDEO_Q() : AUDIO_Q(), s.quality);
+  $("tFormat").innerHTML = opts(video ? VIDEO_F(true) : AUDIO_F(), video ? s.vformat : s.aformat);
+  const parts = (s.folder || "").split(/[\\/]/).filter(Boolean);
+  $("tFolderName").textContent = parts[parts.length - 1] || s.folder;
+  $("tFolder").title = s.folder;
+}
+async function setSetting(patch) {
+  const relang = "lang" in patch;
+  if (relang) {  // tarayıcıdaki indir düğmesinin metni de seçilen dilde olsun
+    const d = I18N[patch.lang] || I18N.en;
+    Object.assign(patch, { blabel: d.browser_btn || I18N.en.browser_btn, bsent: d.browser_sent || I18N.en.browser_sent });
+  }
+  Object.assign(S.settings, patch);
+  relang ? renderAll() : (applyLook(), renderToolbar(), !$("set").hidden && renderSettings());
+  try { S.settings = await api("/api/settings", patch); } catch (e) { toast(e.message); }
+}
+$("smart").onchange = e => setSetting({ smart: e.target.checked });
+$("tKind").onchange = e => setSetting({ kind: e.target.value, quality: "best" });
+$("tQuality").onchange = e => setSetting({ quality: e.target.value });
+$("tFormat").onchange = e => setSetting(S.settings.kind === "video" ? { vformat: e.target.value } : { aformat: e.target.value });
+async function pickFolder(current) {
+  try { const r = await api("/api/choose-folder", { current }); return r.folder; } catch (e) { toast(e.message); }
+}
+$("tFolder").onclick = async () => { const f = await pickFolder(S.settings.folder); if (f) setSetting({ folder: f }); };
+$("openFolder").onclick = () => api("/api/open-folder").catch(e => toast(e.message));
+$("youtube").onclick = () => api("/api/browser").catch(e => toast(e.message));
+
+/* ---------- yapıştır ---------- */
+async function handleUrl(url) {
+  url = (url || "").trim();
+  if (!isUrl(url)) return toast(t("toast_no_url"));
+  if (S.settings.smart) {
+    try { await api("/api/quick", { url }); toast(t("toast_smart")); poll(); } catch (e) { toast(e.message); }
+  } else openDialog(url);
+}
+$("paste").onclick = async () => {
+  try { const { text } = await api("/api/clipboard"); handleUrl(text); } catch (e) { toast(e.message); }
+};
+document.addEventListener("paste", e => {
+  if (e.target.closest("input, select") || !$("dlg").hidden || !$("set").hidden) return;
+  handleUrl(e.clipboardData.getData("text"));
+});
+
+/* ---------- kütüphane ---------- */
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  ui.tab = b.dataset.tab; document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b)); renderList();
+});
+$("q").oninput = e => { ui.q = e.target.value.toLocaleLowerCase(); renderList(); };
+$("sort").onchange = e => { ui.sort = e.target.value; renderList(); };
+
+const progBar = it => `<div class="prog"><i style="width:${it.percent || 0}%"></i></div>`;
+const metaLine = bits => `<div class="meta">${bits.filter(Boolean).map(b => `<span class="m">${esc(b)}</span>`).join(" · ")}</div>`;
+function itemMeta(it) {
+  const st = it.status;
+  if (st === "error") return `<div class="meta err">${esc(tErr(it.error) || "Error")}</div>`;
+  if (st === "canceled") return `<div class="meta">${esc(t("st_canceled"))}</div>`;
+  if (it.kind === "playlist") {
+    const n = it.count || 0, d = it.done_count || 0;
+    return metaLine([t("pl_videos", { n }), st === "done" ? "" : t("pl_done", { d, n }), fmtSize(it.size)]) + (st === "done" ? "" : progBar(it));
+  }
+  if (st === "queued") return `<div class="meta">${esc(t("st_queued"))}</div>`;
+  if (st === "downloading") {
+    return metaLine([`%${Math.round(it.percent || 0)}`, it.speed ? t("st_speed", { s: (it.speed / 1e6).toFixed(1) }) : "",
+                     it.eta ? t("st_left", { t: fmtTime(it.eta) }) : ""]) + progBar(it);
+  }
+  if (st === "processing") return `<div class="meta">${esc(t("st_processing"))}</div>` + progBar(it);
+  return metaLine([fmtTime(it.duration), fmtSize(it.size), ...(it.meta || []), it.channel]);
+}
+
+function itemRow(it, child) {
+  const active = ["queued", "downloading", "processing"].includes(it.status);
+  const pl = it.kind === "playlist", open = ui.expanded.has(it.id);
+  const ph = icon(pl ? "list" : it.kind === "audio" ? "music" : it.kind === "image" ? "image" : "film");
+  const title = it.title || (active ? t("processing_link") : t("untitled"));
+  let actions = "";
+  if (active) actions += `<button data-act="cancel" aria-label="${esc(t("a_cancel"))}" title="${esc(t("a_cancel"))}">${icon("stop")}</button>`;
+  if (it.status === "done") actions += `<button data-act="reveal" aria-label="${esc(t("a_reveal"))}" title="${esc(t("a_reveal"))}">${icon("folder")}</button>`;
+  if (!child && !active) actions += `<button data-act="remove" class="danger" aria-label="${esc(t("a_remove"))}" title="${esc(t("a_remove"))}">${icon("trash")}</button>`;
+  if (pl) actions += `<button data-act="toggle" aria-label="${esc(t("a_toggle"))}" title="${esc(t("a_toggle"))}" aria-expanded="${open}">${icon("chev-d", "chev")}</button>`;
+  return `<div class="item ${child ? "child" : ""} ${active ? "active" : ""} ${pl ? "playlist" : ""} ${open ? "open" : ""} ${it.status}" data-id="${it.id}">
+    <div class="thumb">${it.thumbnail ? `<img src="${esc(it.thumbnail)}" alt="" loading="lazy">` : `<div class="ph">${ph}</div>`}
+      ${pl ? `<span class="stack">${it.count || 0}</span>` : it.duration ? `<span class="dur">${fmtTime(it.duration)}</span>` : ""}</div>
+    <div class="info"><div class="title" title="${esc(title)}">${esc(title)}</div>${itemMeta(it)}</div>
+    <div class="actions">${actions}</div></div>`;
+}
+
+function renderList() {
+  const items = S.items;
+  const key = JSON.stringify([items, ui.tab, ui.q, ui.sort, [...ui.expanded], LANG]);
+  if (key === ui.lastKey) return;
+  ui.lastKey = key;
+  let top = items.filter(it => !it.parent);
+  if (ui.tab !== "all") top = top.filter(it => it.kind === ui.tab);
+  if (ui.q) top = top.filter(it => ((it.title || "") + " " + (it.channel || "")).toLocaleLowerCase().includes(ui.q));
+  const sorters = { new: (a, b) => b.created - a.created, old: (a, b) => a.created - b.created,
+    name: (a, b) => (a.title || "").localeCompare(b.title || "", LANG), size: (a, b) => (b.size || 0) - (a.size || 0) };
+  top.sort(sorters[ui.sort]);
+  $("count").textContent = t("items", { n: top.length });
+  if (!top.length) {
+    const msg = items.length && (ui.q || ui.tab !== "all")
+      ? `<span class="h">${esc(t("noresult_title"))}</span>${esc(t("noresult_body"))}`
+      : `<span class="h">${esc(t("empty_title"))}</span>${t("empty_body", { paste: esc(t("paste")) })}`;
+    $("list").innerHTML = `<div class="empty"><div><div class="big">${icon("down")}</div>${msg}</div></div>`;
+    return;
+  }
+  $("list").innerHTML = top.map(it => itemRow(it, false) + (it.kind === "playlist" && ui.expanded.has(it.id)
+    ? items.filter(c => c.parent === it.id).map(c => itemRow(c, true)).join("") : "")).join("");
+}
+
+$("list").addEventListener("click", async e => {
+  const row = e.target.closest(".item"); if (!row) return;
+  const id = row.dataset.id, btn = e.target.closest("button[data-act]");
+  const act = btn ? btn.dataset.act : (row.classList.contains("playlist") ? "toggle" : null);
+  if (!act) return;
+  if (act === "toggle") { ui.expanded.has(id) ? ui.expanded.delete(id) : ui.expanded.add(id); renderList(); return; }
+  try {
+    if (act === "cancel") await api("/api/cancel", { id });
+    if (act === "reveal") await api("/api/open", { id, reveal: true });
+    if (act === "remove") await api("/api/remove", { id });
+    poll();
+  } catch (err) { toast(err.message); }
+});
+$("list").addEventListener("dblclick", e => {
+  const row = e.target.closest(".item.done:not(.playlist)");
+  if (row && !e.target.closest("button")) api("/api/open", { id: row.dataset.id }).catch(err => toast(err.message));
+});
+
+/* ---------- indirme penceresi ---------- */
+function closeDialog() { dlg = null; $("dlg").hidden = true; }
+$("dlgClose").onclick = $("dlgCancel").onclick = closeDialog;
+$("dlg").addEventListener("mousedown", e => { if (e.target === $("dlg")) closeDialog(); });
+
+async function openDialog(url) {
+  dlg = { url, folder: S.settings.folder, fdirty: false };
+  $("dlg").hidden = false; $("dlgTitle").textContent = t("dlg_loading_title");
+  $("dlgBody").innerHTML = `<div class="loading"><div class="spin"></div>${esc(t("dlg_loading"))}</div>`;
+  $("dlgGo").disabled = true; $("dlgGoText").textContent = t("download");
+  $("fnameRow").hidden = false; $("fname").value = ""; renderWhere();
+  try {
+    const info = await api("/api/info", { url });
+    if (!dlg || dlg.url !== url) return;
+    const s = S.settings;
+    Object.assign(dlg, { info, mode: s.kind === "audio" ? "a" : "av",
+      containers: { av: s.vformat, v: s.vformat, a: s.aformat, t: "jpg" }, codec: "auto", fps: "highest",
+      bitrate: s.kind === "audio" && s.quality !== "best" ? s.quality : "320", rate: "", ch: "",
+      plKind: s.kind, plQuality: s.quality, plFormat: s.kind === "video" ? s.vformat : s.aformat,
+      plSel: new Set(info.entries ? info.entries.map((_, i) => i) : []) });
+    renderDialog();
+  } catch (e) {
+    if (!dlg || dlg.url !== url) return;
+    $("dlgTitle").textContent = t("dlg_fail");
+    $("dlgBody").innerHTML = `<div class="loading" style="color:var(--danger-text)">${esc(e.message)}</div>`;
+  }
+}
+
+function renderWhere() {
+  if (!dlg) return;
+  const sub = dlg.info && dlg.info.type === "playlist" && S.settings.subfolder !== false
+    ? "\\" + (dlg.info.title || t("playlist_default")) : "";
+  $("fWhere").textContent = t("saveto_line", { p: dlg.folder + sub });
+  $("fWhere").title = dlg.folder + sub;
+}
+$("fFolder").onclick = async () => { if (!dlg) return; const f = await pickFolder(dlg.folder); if (f) { dlg.folder = f; renderWhere(); } };
+$("fname").oninput = () => { if (dlg) dlg.fdirty = true; };
+
+const cont = () => dlg.containers[dlg.mode];
+function containerList() {
+  return { av: VIDEO_F(), v: [...VIDEO_F(), ["original", t("f_original")]], a: AUDIO_F(), t: THUMB_F() }[dlg.mode];
+}
+function allowedCodecs() { return CONTAINER_CODECS[cont()] || null; }
+function videoRows() {
+  const { info, fps } = dlg, allowed = allowedCodecs();
+  let rows = info.videos.filter(v => (!allowed || allowed.includes(v.codec)) && (dlg.codec === "auto" || v.codec === dlg.codec));
+  if (fps === "60") rows = rows.filter(v => v.fps > 30);
+  if (fps === "30") rows = rows.filter(v => v.fps <= 30);
+  const seen = new Set(), best = {};
+  if (fps === "highest") rows.forEach(v => { const k = v.height + v.codec; best[k] = Math.max(best[k] || 0, v.fps); });
+  return rows.filter(v => {
+    if (fps === "highest" && v.fps !== best[v.height + v.codec]) return false;
+    const k = `${v.height}-${v.codec}-${v.fps}`; if (seen.has(k)) return false; seen.add(k); return true;
+  });
+}
+function pairedAudio() {
+  const a = dlg.info.audios.filter(x => !x.drc), pool = a.length ? a : dlg.info.audios, c = cont();
+  if (c === "mp4" || c === "mov") return pool.find(x => x.ext === "m4a") || pool[0];
+  if (c === "webm") return pool.find(x => x.codec === "Opus") || pool[0];
+  return pool[0];
+}
+function fsel(label, id, list, val) {
+  return `<label class="tsel">${esc(label)}<select id="${id}">${opts(list, val)}</select>${icon("chev-d")}</label>`;
+}
+
+function renderDialog() {
+  const { info } = dlg;
+  if (info.type === "playlist") return renderPlaylistDialog();
+  $("dlgTitle").textContent = t({ a: "dlg_audio", t: "dlg_thumb" }[dlg.mode] || "dlg_video");
+  if (!containerList().some(([v]) => v === cont())) dlg.containers[dlg.mode] = containerList()[0][0];
+  const c = cont();
+  let filters = "", rows = "", extra = "", note = "";
+  if (dlg.mode === "av" || dlg.mode === "v") {
+    const allowed = allowedCodecs();
+    if (allowed && dlg.codec !== "auto" && !allowed.includes(dlg.codec)) dlg.codec = "auto";
+    const vr = videoRows(), audio = pairedAudio();
+    if (!vr.some(v => v.id === dlg.vsel)) dlg.vsel = vr[0] && vr[0].id;
+    const codecs = [["auto", t("auto")], ...[...new Set(info.videos.map(v => v.codec))].filter(x => !allowed || allowed.includes(x)).map(x => [x, x])];
+    filters = `<span class="lbl">${esc(t("quality"))}</span>${fsel(t("codec"), "fCodec", codecs, dlg.codec)}
+      ${fsel(t("fps"), "fFps", [["highest", t("fps_high")], ["60", t("fps60")], ["30", t("fps30")]], dlg.fps)}`;
+    rows = vr.map(v => {
+      const ext = (c === "original" ? v.ext : c).toUpperCase();
+      const detail = [ext, v.codec, dlg.mode === "av" && audio ? audio.codec : ""].filter(Boolean).join(" · ");
+      const size = (v.size || 0) + (dlg.mode === "av" && audio ? audio.size || 0 : 0);
+      return `<label class="opt"><input type="radio" name="opt" value="${esc(v.id)}" ${v.id === dlg.vsel ? "checked" : ""}>
+        <span class="q">${hLabel(v.height)}${v.hdr ? '<span class="tag">HDR</span>' : ""}</span><span class="d">${esc(detail)}</span>
+        <span class="f">${v.fps}fps</span><span class="z">${size ? "~" + fmtSize(size) : ""}</span></label>`;
+    }).join("") || `<div class="loading">${esc(t("no_rows"))}</div>`;
+    note = c === "avi" ? t("note_recode") : c === "mov" ? t("note_mov") : c === "webm" ? t("note_webm") : "";
+  } else if (dlg.mode === "a") {
+    if (!info.audios.some(a => a.id === dlg.asel)) dlg.asel = info.audios[0] && info.audios[0].id;
+    const conv = c !== "original", lossless = LOSSLESS.includes(c);
+    filters = `<span class="lbl">${esc(t("source_audio"))}</span>` + (conv ? (lossless ? "" : fsel(t("bitrate"), "fBit",
+      [["320", "320 kbps"], ["256", "256 kbps"], ["192", "192 kbps"], ["160", "160 kbps"], ["128", "128 kbps"], ["96", "96 kbps"], ["64", "64 kbps"], ["0", t("vbr")]], dlg.bitrate))
+      + fsel(t("samplerate"), "fRate", [["", t("same_src")], ["48000", "48 kHz"], ["44100", "44.1 kHz"], ["32000", "32 kHz"]], dlg.rate)
+      + fsel(t("channels"), "fCh", [["", t("same_src")], ["2", t("stereo")], ["1", t("mono")]], dlg.ch) : "");
+    rows = info.audios.map(a => `<label class="opt"><input type="radio" name="opt" value="${esc(a.id)}" ${a.id === dlg.asel ? "checked" : ""}>
+        <span class="q">${esc(a.codec)}${a.drc ? '<span class="tag">DRC</span>' : ""}</span>
+        <span class="d">${esc([a.ext, a.asr ? a.asr / 1000 + " kHz" : "", a.channels ? t("ch_n", { n: a.channels }) : "", a.lang].filter(Boolean).join(" · "))}</span>
+        <span class="f">${a.abr} kbps</span><span class="z">${fmtSize(a.size)}</span></label>`).join("");
+    note = lossless ? t("note_lossless") : t("note_drc");
+  } else {
+    extra = `<div class="thumbprev"><img src="${esc(info.thumbnail || "")}" alt=""></div>`;
+    note = t("note_thumb");
+  }
+  $("dlgBody").innerHTML = `
+    <div class="vhead"><img src="${esc(info.thumbnail || "")}" alt="">
+      <div><div class="t">${esc(info.title)}</div><div class="s">${esc([fmtTime(info.duration), info.channel].filter(Boolean).join(" · "))}</div></div>
+      ${S.gui ? `<button class="ghost icon" id="dOpen" aria-label="${esc(t("open_in_browser"))}" title="${esc(t("open_in_browser"))}">${icon("globe")}</button>` : ""}</div>
+    ${info.playlist_url ? `<div class="banner">${icon("list")}${esc(t("in_playlist"))}<button class="secondary" id="dWholeList">${esc(t("whole_list"))}</button></div>` : ""}
+    <div class="grid2">
+      <div class="fld"><label for="dMode">${esc(t("d_label"))}</label><select id="dMode">${opts([["av", t("m_av")], ["v", t("m_v")], ["a", t("m_a")], ["t", t("m_t")]], dlg.mode)}</select></div>
+      <div class="fld"><label for="dCont">${esc(t("f_label"))}</label><select id="dCont">${opts(containerList(), c)}</select></div>
+    </div>
+    ${filters ? `<div class="filters">${filters}</div>` : ""}
+    ${rows ? `<div class="opts" id="dOpts">${rows}</div>` : ""}${extra}
+    ${note ? `<div class="note">${esc(note)}</div>` : ""}`;
+  updateFilename();
+  $("dlgGo").disabled = dlg.mode === "a" ? !dlg.asel : dlg.mode === "t" ? false : !dlg.vsel;
+  $("dlgGoText").textContent = t("download");
+  $("fnameRow").hidden = false; renderWhere();
+  const on = (id, fn) => { const el = $(id); if (el) el.onchange = e => { fn(e.target.value); renderDialog(); }; };
+  on("dMode", v => dlg.mode = v); on("dCont", v => dlg.containers[dlg.mode] = v);
+  on("fCodec", v => dlg.codec = v); on("fFps", v => dlg.fps = v);
+  on("fBit", v => dlg.bitrate = v); on("fRate", v => dlg.rate = v); on("fCh", v => dlg.ch = v);
+  if ($("dOpts")) $("dOpts").onchange = e => { if (dlg.mode === "a") dlg.asel = e.target.value; else dlg.vsel = e.target.value; updateFilename(); };
+  if ($("dOpen")) $("dOpen").onclick = () => api("/api/browser", { url: info.url }).catch(e => toast(e.message));
+  if ($("dWholeList")) $("dWholeList").onclick = () => openDialog(info.playlist_url);
+}
+
+function updateFilename() {
+  if (dlg.fdirty) return;
+  const info = dlg.info, title = info.title || "video", f = S.settings.fname || "title_quality";
+  const v = info.videos.find(x => x.id === dlg.vsel), d = info.upload_date || "";
+  const date = d.length === 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : "";
+  let name = title;
+  if (f === "title_quality" && v && (dlg.mode === "av" || dlg.mode === "v")) name = `${title} [${v.height}p]`;
+  if (f === "channel_title" && info.channel) name = `${info.channel} - ${title}`;
+  if (f === "date_title" && date) name = `${date} ${title}`;
+  $("fname").value = name;
+}
+
+function renderPlaylistDialog() {
+  const { info } = dlg, video = dlg.plKind === "video";
+  $("dlgTitle").textContent = t("dlg_playlist");
+  if (!(video ? VIDEO_Q() : AUDIO_Q()).some(([v]) => v === dlg.plQuality)) dlg.plQuality = "best";
+  if (!(video ? VIDEO_F() : AUDIO_F()).some(([v]) => v === dlg.plFormat)) dlg.plFormat = video ? "mp4" : "mp3";
+  const n = info.entries.length, sel = dlg.plSel.size;
+  $("dlgBody").innerHTML = `
+    <div class="vhead"><img src="${esc(info.entries[0] ? info.entries[0].thumbnail : "")}" alt="">
+      <div><div class="t">${esc(info.title || t("playlist_default"))}</div><div class="s">${esc([t("pl_videos", { n }), info.channel].filter(Boolean).join(" · "))}</div></div></div>
+    <div class="grid3">
+      <div class="fld"><label for="pKind">${esc(t("d_label"))}</label><select id="pKind">${opts([["video", t("m_av")], ["audio", t("m_a")]], dlg.plKind)}</select></div>
+      <div class="fld"><label for="pQ">${esc(t("quality"))}</label><select id="pQ">${opts(video ? VIDEO_Q() : AUDIO_Q(), dlg.plQuality)}</select></div>
+      <div class="fld"><label for="pF">${esc(t("f_label"))}</label><select id="pF">${opts(video ? VIDEO_F() : AUDIO_F(), dlg.plFormat)}</select></div>
+    </div>
+    <label class="selall"><input type="checkbox" id="pAll" ${sel === n ? "checked" : ""}>${esc(t("select_all"))} <span style="color:var(--fg-muted);font-weight:400">(${sel}/${n})</span></label>
+    <div class="opts" id="pOpts">${info.entries.map((e, i) => `<label class="opt pl"><input type="checkbox" value="${i}" ${dlg.plSel.has(i) ? "checked" : ""}>
+      <img src="${esc(e.thumbnail || "")}" alt="" loading="lazy"><span class="q" title="${esc(e.title)}">${esc(e.title || t("untitled"))}</span>
+      <span class="z">${fmtTime(e.duration)}</span></label>`).join("")}</div>
+    <div class="note">${esc(t("pl_note"))}</div>`;
+  $("fnameRow").hidden = true; renderWhere();
+  $("dlgGo").disabled = !sel;
+  $("dlgGoText").textContent = sel ? t("download_n", { n: sel }) : t("download");
+  const on = (id, fn) => $(id).onchange = e => { fn(e.target.value); renderPlaylistDialog(); };
+  on("pKind", v => dlg.plKind = v); on("pQ", v => dlg.plQuality = v); on("pF", v => dlg.plFormat = v);
+  $("pAll").onchange = e => { dlg.plSel = new Set(e.target.checked ? info.entries.map((_, i) => i) : []); renderPlaylistDialog(); };
+  $("pOpts").onchange = e => { const i = +e.target.value; e.target.checked ? dlg.plSel.add(i) : dlg.plSel.delete(i); renderPlaylistDialog(); };
+}
+
+$("dlgGo").onclick = async () => {
+  if (!dlg || !dlg.info) return;
+  const { info } = dlg;
+  let body, path = "/api/download";
+  if (info.type === "playlist") {
+    path = "/api/playlist";
+    body = { url: info.url, title: info.title || t("playlist_default"), entries: info.entries.filter((_, i) => dlg.plSel.has(i)),
+             kind: dlg.plKind, quality: dlg.plQuality, format: dlg.plFormat, folder: dlg.folder };
+  } else {
+    const meta = { title: info.title, thumbnail: info.thumbnail, duration: info.duration, channel: info.channel };
+    body = { url: info.url, filename: $("fname").value, folder: dlg.folder, meta, container: null, convert: null, parts: 1, mode: dlg.mode };
+    const c = cont();
+    if (dlg.mode === "a") {
+      body.format = dlg.asel;
+      if (c !== "original") body.convert = { codec: c, bitrate: LOSSLESS.includes(c) ? null : dlg.bitrate,
+                                             samplerate: dlg.rate || null, channels: dlg.ch || null };
+    } else if (dlg.mode === "t") {
+      body.format = "best"; body.container = c;
+    } else {
+      const audio = pairedAudio();
+      body.format = dlg.mode === "av" && audio ? `${dlg.vsel}+${audio.id}` : dlg.vsel;
+      body.parts = dlg.mode === "av" && audio ? 2 : 1;
+      body.container = c === "original" ? null : c;
+    }
+  }
+  try { await api(path, body); closeDialog(); poll(); } catch (e) { toast(e.message); }
+};
+
+/* ---------- ayarlar ---------- */
+const ACCENTS = { green: "#22C55E", blue: "#3B82F6", purple: "#A855F7", orange: "#F97316", pink: "#EC4899" };
+function openSettings() { $("set").hidden = false; renderSettings(); }
+function closeSettings() { $("set").hidden = true; }
+$("gear").onclick = openSettings;
+$("setClose").onclick = closeSettings;
+$("set").addEventListener("mousedown", e => { if (e.target === $("set")) closeSettings(); });
+$("sNav").onclick = e => { const b = e.target.closest("button"); if (b) { ui.sec = b.dataset.sec; renderSettings(); } };
+const row = (lab, hint, control) => `<div class="s-row"><div><div class="lab">${esc(lab)}</div>${hint ? `<div class="hint">${esc(hint)}</div>` : ""}</div>${control}</div>`;
+const toggle = (id, on) => `<label class="switch"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><span class="track"></span></label>`;
+
+function renderSettings() {
+  const s = S.settings;
+  document.querySelectorAll("#sNav button").forEach(b => b.classList.toggle("on", b.dataset.sec === ui.sec));
+  let html = "";
+  if (ui.sec === "general") {
+    html = row(t("s_language"), "", `<select id="sLang">${opts(LANGS, s.lang)}</select>`)
+      + row(t("s_theme"), "", `<div class="seg" id="sTheme">${[["system", "th_system"], ["dark", "th_dark"], ["light", "th_light"]]
+          .map(([v, k]) => `<button data-v="${v}" class="${s.theme === v ? "on" : ""}">${esc(t(k))}</button>`).join("")}</div>`)
+      + row(t("s_accent"), "", `<div class="swatches" id="sAccent">${Object.entries(ACCENTS).map(([k, c]) =>
+          `<button class="sw ${s.accent === k ? "on" : ""}" data-v="${k}" style="background:${c}" aria-label="${esc(t("ac_" + k))}" title="${esc(t("ac_" + k))}"></button>`).join("")}</div>`);
+  } else if (ui.sec === "downloads") {
+    html = row(t("s_folder"), "", `<div class="folderbox"><code title="${esc(s.folder)}">${esc(s.folder)}</code><button class="secondary" id="sFolder">${esc(t("change"))}</button></div>`)
+      + row(t("s_fname"), t("s_fname_hint"), `<select id="sFname">${opts([["title", t("fn_title")], ["title_quality", t("fn_title_q")],
+          ["channel_title", t("fn_channel")], ["date_title", t("fn_date")]], s.fname)}</select>`)
+      + row(t("smart"), t("smart_tip"), toggle("sSmart", s.smart))
+      + row(t("s_subfolder"), t("s_subfolder_hint"), toggle("sSub", s.subfolder !== false))
+      + row(t("s_embed"), t("s_embed_hint"), toggle("sEmbed", s.embed));
+  } else if (ui.sec === "library") {
+    html = row(t("s_clear"), t("s_clear_hint"), `<button class="secondary" id="sClear">${icon("trash")}${esc(t("s_clear"))}</button>`)
+      + row(t("s_data"), t("s_data_hint"), `<button class="secondary" id="sData">${icon("folder")}${esc(t("s_data"))}</button>`);
+  } else {
+    html = `<div class="about"><div class="logo">${icon("down")}</div><div><div class="n">OnlyDownloader</div>
+        <div class="v">${esc(t("s_version"))} ${esc(S.version.app || "")} · yt-dlp ${esc(S.version.ytdlp || "")}</div></div></div>
+      <p>${esc(t("about_text"))}</p><p>${esc(t("license_line"))}</p><p class="note">${esc(t("about_legal"))}</p>`;
+  }
+  $("sBody").innerHTML = html;
+  const bind = (id, ev, fn) => { const el = $(id); if (el) el[ev] = fn; };
+  bind("sLang", "onchange", e => setSetting({ lang: e.target.value }));
+  bind("sTheme", "onclick", e => { const b = e.target.closest("button"); if (b) setSetting({ theme: b.dataset.v }); });
+  bind("sAccent", "onclick", e => { const b = e.target.closest("button"); if (b) setSetting({ accent: b.dataset.v }); });
+  bind("sFolder", "onclick", async () => { const f = await pickFolder(s.folder); if (f) setSetting({ folder: f }); });
+  bind("sFname", "onchange", e => setSetting({ fname: e.target.value }));
+  bind("sSmart", "onchange", e => setSetting({ smart: e.target.checked }));
+  bind("sSub", "onchange", e => setSetting({ subfolder: e.target.checked }));
+  bind("sEmbed", "onchange", e => setSetting({ embed: e.target.checked }));
+  bind("sClear", "onclick", async () => { try { const r = await api("/api/clear"); toast(t("toast_cleared", { n: r.removed })); poll(); } catch (e) { toast(e.message); } });
+  bind("sData", "onclick", () => api("/api/open-data").catch(e => toast(e.message)));
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (!$("dlg").hidden) closeDialog(); else if (!$("set").hidden) closeSettings();
+});
+
+/* ---------- durum yoklama ---------- */
+async function poll() {
+  try {
+    const data = await (await fetch("/api/state")).json();
+    const first = !S.settings.kind;
+    S = data;
+    if (first) renderAll();
+    if (ui.lastSeq === null) ui.lastSeq = data.pending.seq;
+    else if (data.pending.seq !== ui.lastSeq) { ui.lastSeq = data.pending.seq; if (data.pending.url) openDialog(data.pending.url); }
+    renderList();
+  } catch (e) { /* sunucu kapanıyor olabilir */ }
+}
+poll();
+setInterval(poll, 800);
+</script>
+</body>
+</html>

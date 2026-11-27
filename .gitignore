@@ -1,0 +1,13 @@
+# Python / sanal ortam
+.venv/
+__pycache__/
+*.pyc
+
+# derleme çıktıları (kurulum dosyası GitHub Releases'e yüklenir)
+dist/
+build/
+*.spec
+
+# yerel dosyalar
+indirilenler/
+.claude/
