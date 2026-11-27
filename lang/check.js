@@ -19,5 +19,16 @@ for (const [code, arr] of Object.entries(window.I18N_EXTRA)) {
   });
   if (!window.LANG_NAMES[code]) { console.log(`${code}: dil adı eksik`); bad++; }
 }
-console.log(`${Object.keys(window.I18N_EXTRA).length} ek dil, ${bad} sorun`);
+// güncelleme ekranı metinleri: 53 dilin hepsinde olmalı, yer tutucular İngilizceyle aynı
+require(path.join(__dirname, "update.js"));
+const ukeys = window.UPDATE_KEYS, uen = window.I18N_UPDATE.en;
+const allCodes = [...Object.keys(window.I18N), ...Object.keys(window.I18N_EXTRA)];
+for (const code of allCodes) {
+  const arr = window.I18N_UPDATE[code];
+  if (!arr || arr.length !== ukeys.length) { console.log(`${code}: güncelleme metinleri eksik (${arr ? arr.length : 0}/${ukeys.length})`); bad++; continue; }
+  arr.forEach((s, i) => {
+    if (marks(s) !== marks(uen[i])) { console.log(`${code} ${ukeys[i]}: "${marks(s)}" ≠ "${marks(uen[i])}"`); bad++; }
+  });
+}
+console.log(`${Object.keys(window.I18N_EXTRA).length} ek dil + ${allCodes.length} dilde güncelleme metinleri, ${bad} sorun`);
 process.exit(bad ? 1 : 0);

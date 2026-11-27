@@ -10,6 +10,7 @@
 <script src="/lang/b1.js"></script><script src="/lang/b2.js"></script><script src="/lang/b3.js"></script>
 <script src="/lang/b4.js"></script><script src="/lang/b5.js"></script><script src="/lang/b6.js"></script>
 <script src="/lang/b7.js"></script>
+<script src="/lang/update.js"></script>
 <script src="/lang/load.js"></script>
 <style>
   /* Tasarım sistemi: ui-ux-pro-max "Dark Mode (OLED)" — Gece Mavisi, açık varyant ve vurgu renkleriyle */
@@ -257,6 +258,25 @@
   .about .v { font: 12px var(--mono); color: var(--fg-muted); margin-top: 2px; }
 
   /* ---------- bildirim ---------- */
+  /* ---------- zorunlu güncelleme ---------- */
+  .overlay.upd { z-index: 100; background: rgba(2, 6, 23, .82); backdrop-filter: blur(4px); }
+  .upd-card { width: min(560px, 100%); padding: 28px; gap: 16px; }
+  .upd-head { display: flex; gap: 16px; align-items: center; }
+  .upd-head .logo { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; flex: none;
+                    background: var(--accent); color: var(--on-accent); }
+  .upd-head .logo svg { width: 28px; height: 28px; }
+  .upd-head h2 { margin: 0; font-size: 20px; }
+  .upd-head .note { margin-top: 4px; }
+  .upd-notes { max-height: 220px; overflow-y: auto; white-space: pre-wrap; font-size: 13px; line-height: 1.6;
+               color: var(--fg-muted); background: var(--bg); border: 1px solid var(--border-soft); border-radius: var(--r);
+               padding: 12px 14px; }
+  .upd-card h4 { margin: 0 0 8px; font-size: 13px; color: var(--fg-muted); font-weight: 500; }
+  .upd-card .prog { height: 8px; border-radius: 4px; margin: 0; }
+  .upd-card .err { color: var(--danger-text); font-size: 13px; word-break: break-word; }
+  .upd-card .actions-row { display: flex; justify-content: flex-end; }
+  .upd-card .actions-row button { min-width: 180px; min-height: 46px; }
+  .upd-check { display: flex; align-items: center; gap: 14px; color: var(--fg-muted); }
+  .upd-check .spin { margin: 0; width: 22px; height: 22px; }
   #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 60; padding: 10px 16px;
            border-radius: var(--r); background: var(--fg); color: var(--bg); font-size: 14px; box-shadow: var(--shadow); }
 
@@ -349,6 +369,10 @@
       <div class="s-body" id="sBody"></div>
     </div>
   </div>
+</div>
+<!-- zorunlu güncelleme: kapatılamaz -->
+<div class="overlay upd" id="upd" hidden>
+  <div class="modal upd-card" role="alertdialog" aria-modal="true" aria-labelledby="updTitle" aria-live="polite" id="updCard"></div>
 </div>
 <div id="toast" role="status" hidden></div>
 
@@ -461,6 +485,7 @@ $("youtube").onclick = () => api("/api/browser").catch(e => toast(e.message));
 
 /* ---------- yapıştır ---------- */
 async function handleUrl(url) {
+  if (updateBlocking()) return;
   url = (url || "").trim();
   if (!isUrl(url)) return toast(t("toast_no_url"));
   if (S.settings.smart) {
@@ -807,7 +832,47 @@ function renderSettings() {
   bind("sData", "onclick", () => api("/api/open-data").catch(e => toast(e.message)));
 }
 
+/* ---------- zorunlu güncelleme ekranı ---------- */
+const BLOCKING = ["checking", "available", "downloading", "installing", "error"];
+let updLast = "";
+function updateBlocking() { return !$("upd").hidden; }
+function plainNotes(md) {  // sürüm notlarını sade metne çevir
+  return String(md || "").replace(/```[\s\S]*?```/g, "").replace(/^#{1,6}\s*/gm, "").replace(/\*\*|__|`/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\n{3,}/g, "\n\n").trim();
+}
+function renderUpdate() {
+  const u = S.update || {};
+  const show = BLOCKING.includes(u.status);  // kontrol yalnızca exe'de (ya da --check-updates ile) çalışır
+  $("upd").hidden = !show;
+  if (!show) return;
+  const key = JSON.stringify([u.status, Math.floor(u.percent || 0), u.error, LANG]);
+  if (key === updLast) return;
+  updLast = key;
+  const card = $("updCard");
+  if (u.status === "checking") {
+    card.innerHTML = `<div class="upd-check"><div class="spin"></div><span id="updTitle">${esc(t("upd_checking"))}</span></div>`;
+    return;
+  }
+  const busy = u.status === "downloading" || u.status === "installing";
+  const pct = u.status === "installing" ? 100 : (u.percent || 0);
+  const notes = plainNotes(u.notes);
+  card.innerHTML = `
+    <div class="upd-head"><div class="logo">${icon("down")}</div>
+      <div><h2 id="updTitle">${esc(t("upd_title"))}</h2>
+      <div class="note">${esc(t("upd_body", { v: u.latest || "", cur: u.current || "" }))}</div></div></div>
+    ${notes ? `<div><h4>${esc(t("upd_notes"))}</h4><div class="upd-notes">${esc(notes)}</div></div>` : ""}
+    ${busy ? `<div class="prog"><i style="width:${pct}%"></i></div>
+      <div class="note">${esc(u.status === "installing" ? t("upd_installing") : t("upd_downloading", { p: Math.round(pct) }))}</div>` : ""}
+    ${u.status === "error" ? `<div class="err">${esc(t("upd_failed", { e: u.error || "" }))}</div>` : ""}
+    ${busy ? "" : `<div class="actions-row"><button id="updGo">${icon("down")}${esc(t(u.status === "error" ? "upd_retry" : "upd_now"))}</button></div>`}`;
+  if ($("updGo")) $("updGo").onclick = async () => {
+    $("updGo").disabled = true;
+    try { S.update = await api("/api/update"); renderUpdate(); } catch (e) { toast(e.message); $("updGo").disabled = false; }
+  };
+}
+
 document.addEventListener("keydown", e => {
+  if (updateBlocking()) { if (e.key === "Escape" || (e.ctrlKey && e.key.toLowerCase() === "v")) e.preventDefault(); return; }
   if (e.key !== "Escape") return;
   if (!$("dlg").hidden) closeDialog(); else if (!$("set").hidden) closeSettings();
 });
@@ -821,8 +886,8 @@ async function poll() {
     if (first) renderAll();
     if (ui.lastSeq === null) ui.lastSeq = data.pending.seq;
     else if (data.pending.seq !== ui.lastSeq) { ui.lastSeq = data.pending.seq; if (data.pending.url) openDialog(data.pending.url); }
-    renderList();
-  } catch (e) { /* sunucu kapanıyor olabilir */ }
+    renderList(); renderUpdate();
+  } catch (e) { /* sunucu kapanıyor olabilir (güncelleme kurulurken uygulama kapanır) */ }
 }
 poll();
 setInterval(poll, 800);

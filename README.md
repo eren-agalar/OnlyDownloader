@@ -51,7 +51,8 @@
 - **File name templates** – *Title*, *Title [quality]*, *Channel - Title* or *Date Title*.
 - **Looks the way you like** – dark and light themes (or follow Windows), five accent colours.
 - **53 languages**, including full right-to-left layouts for Arabic and Hebrew.
-- **Private by design** – everything runs locally on your PC. No account, no telemetry, no ads.
+- **Always up to date** – on start the app checks GitHub for a new release; when one exists it must be installed before the app can be used. The installer is downloaded, verified against GitHub's SHA-256 checksum, installed and the app restarts by itself.
+- **Private by design** – everything runs locally on your PC. No account, no telemetry, no ads. The only network calls are to YouTube for your downloads and to GitHub for the update check.
 
 ## Screenshots
 
@@ -90,6 +91,8 @@
 3. Start OnlyDownloader from the Start menu.
 
 Settings and the library are stored in `%APPDATA%\OnlyDownloader`. Uninstalling from *Settings → Apps* removes the program but keeps that folder.
+
+**Updates:** from version 2.1.0 the app installs new releases itself. When a newer version is published, a full-screen update window appears at start; press *Update now* and OnlyDownloader restarts on the new version a few seconds later. Without an internet connection the app opens normally. Version 2.0.0 has no updater, so install 2.1.0 once by hand.
 
 ## How to use
 
@@ -199,7 +202,8 @@ OnlyDownloader is released under the [MIT License](LICENSE). Bundled third-party
 - **Dosya adı biçimleri:** Başlık, Başlık [kalite], Kanal - Başlık, Tarih Başlık.
 - **Görünüm:** koyu / açık tema (ya da Windows'a uy) ve beş vurgu rengi.
 - **53 dil:** Arapça ve İbranice için sağdan sola düzen dahil.
-- **Gizlilik:** her şey bilgisayarında çalışır. Hesap, takip ya da reklam yok.
+- **Her zaman güncel:** uygulama açılışta GitHub'da yeni sürüm olup olmadığına bakar; varsa kullanmadan önce kurulması gerekir. Kurulum dosyası indirilir, GitHub'ın SHA-256 özetiyle doğrulanır, kurulur ve uygulama kendiliğinden yeniden açılır.
+- **Gizlilik:** her şey bilgisayarında çalışır. Hesap, takip ya da reklam yok. İnternete yalnızca indirmeler için YouTube'a ve güncelleme kontrolü için GitHub'a bağlanır.
 
 ### Kurulum
 
@@ -214,6 +218,8 @@ OnlyDownloader is released under the [MIT License](LICENSE). Bundled third-party
 3. OnlyDownloader'ı Başlat menüsünden aç.
 
 Ayarlar ve kütüphane `%APPDATA%\OnlyDownloader` klasöründe tutulur. Programı kaldırmak bu klasörü silmez.
+
+**Güncellemeler:** 2.1.0 sürümünden itibaren yeni sürümleri uygulama kendisi kurar. Yeni sürüm yayınlanınca açılışta tam ekran bir güncelleme penceresi çıkar; *Şimdi güncelle*'ye basınca birkaç saniye sonra uygulama yeni sürümle açılır. İnternet yoksa uygulama normal açılır. 2.0.0 sürümünde güncelleyici olmadığı için 2.1.0'ı bir kez elle kurman gerekir.
 
 ### Kullanım
 

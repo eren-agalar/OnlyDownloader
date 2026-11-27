@@ -1,6 +1,6 @@
 ; OnlyDownloader kurulum betiği (Inno Setup 6). Derlemek için: Kurulum.bat
 #define AppName "OnlyDownloader"
-#define AppVersion "2.0.0"
+#define AppVersion "2.1.0"
 #define AppExe "OnlyDownloader.exe"
 
 [Setup]
@@ -77,3 +77,5 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+; uygulama içinden yapılan güncelleme sessiz çalışır: bitince uygulamayı yeniden aç
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: WizardSilent

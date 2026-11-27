@@ -8,6 +8,9 @@ import sys
 import threading
 import time
 import uuid
+import hashlib
+import tempfile
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -15,7 +18,10 @@ from urllib.parse import parse_qs, urlparse
 import yt_dlp
 from yt_dlp.utils import DownloadCancelled
 
-APP_NAME, APP_VERSION = "OnlyDownloader", "2.0"
+APP_NAME, APP_VERSION = "OnlyDownloader", "2.1.0"
+UPDATE_REPO = "eren-agalar/OnlyDownloader"
+# test için: OD_FAKE_VERSION eski bir sürümü taklit eder, OD_UPDATE_DRYRUN kurulumu çalıştırmaz
+CURRENT_VERSION = os.environ.get("OD_FAKE_VERSION") or APP_VERSION
 HOST, PORT = "127.0.0.1", 8790
 if getattr(sys, "frozen", False):  # PyInstaller exe
     BASE_DIR = Path(sys._MEIPASS)
@@ -560,7 +566,8 @@ class Handler(BaseHTTPRequestHandler):
             with lock:
                 body = json.dumps({"settings": state["settings"], "items": state["items"],
                                    "pending": dict(pending), "gui": gui["main"] is not None,
-                                   "version": {"app": APP_VERSION, "ytdlp": yt_dlp.version.__version__}},
+                                   "version": {"app": CURRENT_VERSION, "ytdlp": yt_dlp.version.__version__},
+                                   "update": dict(update)},
                                   ensure_ascii=False)
             self.send_body(body.encode("utf-8"), "application/json; charset=utf-8")
         else:
@@ -645,11 +652,79 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/browser":
             open_browser(req.get("url"))
             return {"ok": True}
+        if path == "/api/update":
+            if update["status"] in ("available", "error"):
+                threading.Thread(target=install_update, daemon=True).start()
+            return dict(update)
         raise AppError("bad_request")
+
+
+# ---------------------------------------------------------------- zorunlu güncelleme
+
+update = {"status": "idle", "current": CURRENT_VERSION}
+
+
+def parse_version(text):
+    return tuple(int(x) for x in re.findall(r"\d+", text or "")[:3]) or (0,)
+
+
+def check_update():
+    """GitHub'daki son sürüme bakar. Ulaşılamazsa uygulama kullanılabilir kalır (status=offline)."""
+    update.update(status="checking")
+    try:
+        req = urllib.request.Request(f"https://api.github.com/repos/{UPDATE_REPO}/releases/latest",
+                                     headers={"User-Agent": APP_NAME, "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            rel = json.load(resp)
+        tag = rel.get("tag_name") or ""
+        asset = next((a for a in rel.get("assets") or [] if re.search(r"Setup.*\.exe$", a.get("name", ""), re.I)), None)
+        if asset and parse_version(tag) > parse_version(CURRENT_VERSION):
+            update.update(status="available", latest=tag.lstrip("vV"), notes=(rel.get("body") or "")[:4000],
+                          url=asset["browser_download_url"], size=asset.get("size"), digest=asset.get("digest"))
+        else:
+            update.update(status="none")
+    except Exception as e:
+        update.update(status="offline", error=clean_error(e))
+
+
+def install_update():
+    update.update(status="downloading", percent=0, error=None)
+    try:
+        folder = Path(tempfile.gettempdir()) / "OnlyDownloader-update"
+        folder.mkdir(exist_ok=True)
+        target = folder / os.path.basename(urlparse(update["url"]).path)
+        digest = hashlib.sha256()
+        req = urllib.request.Request(update["url"], headers={"User-Agent": APP_NAME})
+        with urllib.request.urlopen(req, timeout=30) as resp, open(target, "wb") as out:
+            total = int(resp.headers.get("Content-Length") or update.get("size") or 0)
+            done = 0
+            while chunk := resp.read(1 << 16):
+                out.write(chunk)
+                digest.update(chunk)
+                done += len(chunk)
+                if total:
+                    update["percent"] = round(min(100, done * 100 / total), 1)
+        expected = (update.get("digest") or "").lower()
+        if expected.startswith("sha256:") and expected[7:] != digest.hexdigest():
+            target.unlink(missing_ok=True)
+            raise ValueError("SHA-256 doğrulaması başarısız")
+        update.update(status="installing", percent=100)
+        if os.environ.get("OD_UPDATE_DRYRUN"):
+            update.update(dryrun_file=str(target), sha256=digest.hexdigest())
+            return
+        env = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1")  # yeniden açılan exe temiz başlasın
+        subprocess.Popen([str(target), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"],
+                         env=env, close_fds=True)
+        time.sleep(1.5)  # arayüz "kuruluyor" mesajını göstersin
+        os._exit(0)      # kurulum dosyaları değiştirebilsin diye uygulamayı kapat
+    except Exception as e:
+        update.update(status="error", error=clean_error(e))
 
 
 def main():
     load_state()
+    if getattr(sys, "frozen", False) or "--check-updates" in sys.argv:
+        threading.Thread(target=check_update, daemon=True).start()
     if "--no-window" in sys.argv:  # pencere olmadan, sabit portta (test için)
         ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
         return
